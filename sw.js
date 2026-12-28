@@ -34,7 +34,7 @@ self.addEventListener('fetch', (e) => {
   const q = e.request; if (q.method !== 'GET' || q.headers.has('range')) return; const u = new URL(q.url); if (!u.href.startsWith(HOME)) return; const rest = u.pathname.slice(new URL(HOME).pathname.length);
   if (q.mode === 'navigate') { if (rest === '' || rest === 'index.html') e.respondWith(newest(HOME)); return; }
   if (rest === 'sw.js') return; if (u.origin + u.pathname === MAP) { e.respondWith(newest(MAP)); return; }
-  if (/^(assets|world|icons|audio)\//.test(rest) || rest === 'manifest.webmanifest') e.respondWith(kept(u.origin + u.pathname, q));
+  if (/^(assets|world|icons|audio|fox)\//.test(rest) || rest === 'manifest.webmanifest') e.respondWith(kept(u.origin + u.pathname, q));
 });
 
 /** Bring every file of the current version into the cache, so the whole city works with no connection. */
@@ -52,6 +52,7 @@ async function keepAll() {
   const crawl = async (text, base) => { const found = [...text.matchAll(/["'`(]([\w./-]*?[\w.-]+-[\w-]{8}\.(?:js|css|wasm|json|gz|bin|png|jpg|webp|avif|ktx2|woff2|mp3|ogg|webm))["'`)]/g)].map((m) => new URL(m[1].startsWith('assets/') ? HOME + m[1] : m[1], base).href).filter((u) => u.startsWith(HOME + 'assets/')); for (const u of new Set(found)) { if (seen.has(u)) continue; const r = await take(u, false); if (r && /\.(js|css)$/.test(u)) await crawl(await r.clone().text(), u); } };
   await crawl(html, HOME);
   const m = JSON.parse(plan), files = [m.terrain?.file, m.cover?.file, m.roads, ...(m.chunks ?? []).map((k) => k.file), ...(m.extra ?? [])].filter(Boolean).map((f) => new URL('world/' + f, HOME).href); files.push(new URL('manifest.webmanifest', HOME).href, ...['icon-192','icon-512','icon-maskable-512','apple-touch-icon','favicon-48'].map(id => new URL('icons/'+id+'.png',HOME).href));
+  for (const art of ['part-one','shooting-reelz','kimble-deval','dj-kev-king']) files.push(new URL('fox/'+art+'.webp',HOME).href);
   const work = [...files]; await Promise.all(Array.from({ length: 4 }, async () => { for (let f = work.shift(); f; f = work.shift()) await take(f, true); }));
   if (list.length < seen.size || !ok) return { ok: false };
   await keep(HOME, page); await keep(MAP, map);
